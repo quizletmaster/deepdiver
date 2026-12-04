@@ -35,7 +35,7 @@ for (const [k, list] of Object.entries(ACCEPT)) {
 const junkPrompts = ["the Beatles", "Queen", "Taylor Swift", "type of shark", "breed of dog", "Harry Potter", "US state", "Disney animated film", "Michael Jackson"];
 for (const k of junkPrompts) {
   const p = find(k);
-  for (const j of REJECT) { const m = M.match(p, j); const ok = new Set(["Michael Jackson|abc", "the Beatles|something", "Queen|love", "the Beatles|chair", "breed of dog|the beatles", "Harry Potter|james", "the Beatles|money", "Disney animated film|love"]);
+  for (const j of REJECT) { const m = M.match(p, j); const ok = new Set(["Michael Jackson|abc", "the Beatles|something", "Queen|love", "the Beatles|chair", "breed of dog|the beatles", "Harry Potter|james", "the Beatles|money", "Disney animated film|love", "Harry Potter|michael"]);
     if (m && !ok.has(k + "|" + j)) { bad++; console.log(`JUNK ACCEPTED on ${k}: "${j}" -> ${m.name}`); } }
 }
 console.log(`\nAccepted ${ok}/${total} (${(ok / total * 100).toFixed(1)}%), junk accepted: ${bad}`);

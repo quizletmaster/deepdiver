@@ -100,14 +100,15 @@
     const answers = [];
     String(tiers).split("|").forEach((group, ti) => {
       group.split(",").map(s => s.trim()).filter(Boolean).forEach(a => {
-        const names = a.split("/").map(s => s.trim()).filter(Boolean);
+        const strict = a[0] === "~";   // "~" = imported deep cut: short names must be spelled exactly
+        const names = (strict ? a.slice(1) : a).split("/").map(s => s.trim()).filter(Boolean);
         const forms = [];
         for (const n of names) for (const v of variants(n)) {
           const w = applyStrip(words(v), strip); if (!w.length) continue;
           const lt = looseTokens(w), key = w.join(""), loose = lt.join("");
           forms.push({ key, loose, lt, phon: phon(loose) });
         }
-        answers.push({ name: names[0], alts: names, tier: ti + 1, forms, keys: forms.map(f => f.key) });
+        answers.push({ name: names[0], alts: names, tier: ti + 1, strict, forms, keys: forms.map(f => f.key) });
       });
     });
     return { idx, pack, text, strip, names: !!strip.names, answers, id: pack + ":" + idx };
@@ -119,7 +120,7 @@
     const put = (m, k, a) => { if (k && (!m.has(k) || a.tier < m.get(k).tier)) m.set(k, a); };
     for (const a of p.answers) for (const f of a.forms) {
       put(ix.key, f.key, a); put(ix.loose, f.loose, a); put(ix.sorted, f.lt.slice().sort().join(" "), a);
-      if (f.loose.length >= 5) put(ix.phon, f.phon, a);
+      if (f.loose.length >= (a.strict ? 9 : 5)) put(ix.phon, f.phon, a);
     }
     p._ix = ix; return ix;
   }
@@ -156,7 +157,7 @@
     let best = null, bestD = 99;
     const max = capFn(s.length); if (!max) return null;
     for (const a of p.answers) for (const f of a.forms) {
-      const k = f[fld]; if (k.length < 4) continue;
+      const k = f[fld]; if (k.length < 4 || (a.strict && k.length < 9)) continue;
       if (k.length < 8 && k[0] !== s[0]) continue;
       if (k.length < 7 && s.length < 7 && k[k.length - 1] !== s[s.length - 1] && k.slice(0, 2) !== s.slice(0, 2)) continue;
       const c = Math.min(max, capFn(k.length)); if (!c) continue;
@@ -182,7 +183,7 @@
     return fuzzy(p, loose, "loose", cap)
       || (loose.length >= 5 && ix.phon.get(phon(loose)))
       || partial(p, lt)
-      || fuzzy(p, phon(loose), "phon", n => n < 6 ? 0 : n < 10 ? 1 : 2)
+      || fuzzy(p, phon(loose), "phon", n => n < 8 ? 0 : n < 12 ? 1 : 2)
       || null;
   }
 

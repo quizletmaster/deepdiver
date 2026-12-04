@@ -107,6 +107,21 @@ After editing, run the checker. It catches duplicate answers, the wrong number o
 node tools/check-questions.js
 ```
 
+## Answer data credits
+
+Hand-curated lists were extended with these open datasets. Imported answers sit in the Anglerfish tier and are marked strict (`~`): short names must be spelled exactly.
+
+- [dariusk/corpora](https://github.com/dariusk/corpora) (CC0): dog breeds, dinosaurs, fruits, vegetables, herbs and spices, breads, pizza toppings, music genres, instruments, scientists, gemstones, rivers, seas
+- [Natural Earth](https://www.naturalearthdata.com) (public domain): islands, mountain ranges, deserts
+- [plotly/datasets volcano_db](https://github.com/plotly/datasets) (Smithsonian Global Volcanism Program data): volcanoes
+- [github-linguist/linguist](https://github.com/github-linguist/linguist) (MIT): programming languages
+- [paiv/fci-breeds](https://github.com/paiv/fci-breeds): FCI dog breeds
+- [teijo/iba-cocktails](https://github.com/teijo/iba-cocktails): IBA cocktails
+- [KostaSav/hp-api](https://github.com/KostaSav/hp-api): Harry Potter characters
+- [akabab/starwars-api](https://github.com/akabab/starwars-api): Star Wars characters
+
+To test answer matching after editing questions: `node tools/check-questions.js` and `node tools/test-typing.js`.
+
 ## Credits
 
 ODDFISH is an independent fan-made game inspired by the rare-answer daily trivia format popularised by Krillion. It is not affiliated with or endorsed by Krillion or its creator. All names, pixel art, sounds and questions here are original.
