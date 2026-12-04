@@ -128,7 +128,7 @@ const Sea = (() => {
   const cv = $("#sea"), cx = cv.getContext("2d");
   const WPM = 0.2;                         // world pixels per metre (1 px = 5 m)
   let W = 140, H = 220, img = null, px = null;
-  let depth = 0, target = 0, vel = 0, t = 0, last = 0, attract = true, lastZone = "", hudM = -1, onZone = null;
+  let depth = 0, target = 0, vel = 0, t = 0, last = 0, attract = true, lastZone = "", hudM = -1, onZone = null, pose = "right", splash = [];
   const R = rng(20261204), decor = [], snow = [], bubbles = [], smoke = [];
   const add = (kind, n, from, to) => { for (let i = 0; i < n; i++) decor.push({ kind, m: from + R() * (to - from), x: R(), v: (0.12 + R() * 0.3) * (R() < 0.5 ? -1 : 1), ph: R() * 6.28, c: Math.floor(R() * 3) }); };
   add("fish", 28, 8, 700); add("school", 6, 30, 450); add("turtle", 2, 20, 160); add("ray", 3, 60, 900);
@@ -137,7 +137,8 @@ const Sea = (() => {
   const kelp = []; for (let m = 25; m < 400; m += 18) kelp.push({ m, len: 10 + R() * 22, ph: R() * 6, c: R() < 0.5 });
 
   const SPR = {
-    sub: ["......ss........", "......ss........", "....yyyyyyyy....", "..yyyyyyyyyyyy..", ".yyyyywwwyyyyyy.", "pyyyywbbbwyyyyyl", "pyyyywbbbwyyyyyl", ".yyyyywwwyyyyyy.", "..oyyyyyyyyyyo..", "....oooooooo...."],
+    diverA: ["f.....f", "ff...ff", "ff...ff", ".k...k.", ".k...k.", "..k.k..", "..kkk..", "tkkbkk.", "tkkbkk.", "tkkbkk.", "tkkkkk.", "s.kkk.s", "s.kkk.s", "..hhh..", ".hmmmh.", ".hssh..", "..hh..."],
+    diverB: [".f...f.", ".ff.ff.", "..f.f..", "..k.k..", "..k.k..", "..k.k..", "..kkk..", "tkkbkk.", "tkkbkk.", "tkkbkk.", "tkkkkk.", "s.kkk.s", ".skkks.", "..hhh..", ".hmmmh.", ".hssh..", "..hh..."],
     fish: ["c..cc.", "ccccwc", "c..cc."],
     turtle: [".gg.g..", "ggggggh", "bbbbbgg", ".g..g.."],
     ray: ["...k...", ".kkkkk.", "kkkkkkk", "...k...", "...k..."],
@@ -148,7 +149,7 @@ const Sea = (() => {
     lantern: ["ddl", "dd."]
   };
   const PAL = {
-    sub: { y: "#ffc83d", o: "#c9781a", w: "#fff3c4", b: "#3fd0e0", s: "#7b8794", p: "#7b8794", l: "#fffbd0" },
+    diver: { k: "#3d5488", h: "#2c3d66", b: "#3fd0e0", t: "#d0d7de", s: "#f1c27d", m: "#9ff6ff", f: "#ffd23f" },
     fish: [{ c: "#ffd23f", w: "#1a1a1a" }, { c: "#ff8c42", w: "#1a1a1a" }, { c: "#5ad1ff", w: "#1a1a1a" }],
     turtle: { g: "#4caf50", h: "#81c784", b: "#2e7d32" },
     ray: { k: "#3c5a73" },
@@ -158,6 +159,18 @@ const Sea = (() => {
     snail: { p: "#f3c7d6", w: "#333" },
     lantern: { d: "#1f2c3a", l: "#7ff9ff" }
   };
+  // draw a vertical sprite turned: "down" (as drawn), "up" (flipped), "right" (head pointing right)
+  function sprO(rows, pal, x, y, o) {
+    x = Math.round(x); y = Math.round(y);
+    const H = rows.length;
+    for (let r = 0; r < H; r++) for (let c = 0; c < rows[r].length; c++) {
+      const ch = rows[r][c]; if (ch === "." || !pal[ch]) continue;
+      cx.fillStyle = pal[ch];
+      if (o === "up") cx.fillRect(x + c, y + H - 1 - r, 1, 1);
+      else if (o === "right") cx.fillRect(x + r, y + c, 1, 1);
+      else cx.fillRect(x + c, y + r, 1, 1);
+    }
+  }
   function spr(rows, pal, x, y, flip) {
     x = Math.round(x); y = Math.round(y);
     for (let r = 0; r < rows.length; r++) {
@@ -266,17 +279,49 @@ const Sea = (() => {
         cx.fillRect(Math.round(s.x * W + Math.sin(t + s.s * 9) * 2), Math.round(s.y * H), 1, 1);
       }
     }
-    // the sub
-    const sx = Math.round(W / 2 - 8), ssy = Math.round(sy(subWY) - 5 + Math.sin(t * 2) * 0.8);
-    if (depth > 180) {
-      cx.fillStyle = "rgba(255,244,190," + Math.min(0.2, (depth - 180) / 2400 + 0.05).toFixed(3) + ")";
-      cx.beginPath(); cx.moveTo(sx + 16, ssy + 5); cx.lineTo(sx + 52, ssy - 6); cx.lineTo(sx + 52, ssy + 26); cx.fill();
+    // the boat and the dive line down to the diver
+    const bx = Math.round(W / 2 - 14), by = sy(0);
+    const dy = Math.round(sy(subWY) + Math.sin(t * 2) * 0.8);
+    if (pose === "right" ? vel > 22 || vel < -22 : Math.abs(vel) > 8) pose = vel > 0 ? "down" : "up";
+    else if (Math.abs(vel) < 3) pose = "right";
+    const lineTop = Math.max(0, by + 2), lineX = Math.round(W / 2 + 4);
+    cx.fillStyle = "rgba(232,216,168," + (depth > 1200 ? 0.35 : 0.7) + ")";
+    for (let y = lineTop; y < dy - 2; y += 1) if (y % 3) cx.fillRect(lineX + Math.round(Math.sin(y * 0.05 + t) * 0.6), y, 1, 1);
+    if (by > -8 && by < H + 8) {
+      cx.fillStyle = "#c0392b"; cx.fillRect(bx, by - 3, 26, 3); cx.fillRect(bx + 2, by, 22, 2);
+      cx.fillStyle = "#e74c3c"; cx.fillRect(bx, by - 3, 26, 1);
+      cx.fillStyle = "#f5f5f5"; cx.fillRect(bx + 4, by - 8, 10, 5); cx.fillStyle = "#3fd0e0"; cx.fillRect(bx + 6, by - 7, 2, 2); cx.fillRect(bx + 10, by - 7, 2, 2);
+      cx.fillStyle = "#ffd23f"; cx.fillRect(bx + 18, by - 12, 1, 9); cx.fillStyle = "#ff3d6e"; cx.fillRect(bx + 19, by - 12, 4, 3);
     }
-    const pal = Object.assign({}, PAL.sub, { p: Math.floor(t * 12) % 2 ? "#7b8794" : "#c0c8d0", b: depth > 1000 ? "#9ff6ff" : "#3fd0e0" });
-    spr(SPR.sub, pal, sx, ssy, false);
-    if (Math.random() < (Math.abs(vel) > 40 ? 0.5 : 0.04)) bubbles.push({ x: sx + Math.random() * 3, y: ssy + 5, l: 1 });
+    // the diver: head-first while sinking, gliding while waiting
+    const kick = Math.floor(t * (pose === "right" ? 3 : 9)) % 2, rows = kick ? SPR.diverB : SPR.diverA;
+    const dW = pose === "right" ? rows.length : 7, dH = pose === "right" ? 7 : rows.length;
+    const dx = Math.round(W / 2 - dW / 2), dyy = dy - Math.round(dH / 2);
+    const head = pose === "down" ? [dx + 3, dyy + dH - 1] : pose === "up" ? [dx + 3, dyy] : [dx + dW - 1, dyy + 3];
+    if (depth > 180) {
+      const a = Math.min(0.2, (depth - 180) / 2400 + 0.05).toFixed(3), [hx, hy] = head;
+      cx.fillStyle = "rgba(255,244,190," + a + ")"; cx.beginPath(); cx.moveTo(hx, hy);
+      if (pose === "down") { cx.lineTo(hx - 16, hy + 40); cx.lineTo(hx + 16, hy + 40); }
+      else if (pose === "up") { cx.lineTo(hx - 16, hy - 40); cx.lineTo(hx + 16, hy - 40); }
+      else { cx.lineTo(hx + 40, hy - 12); cx.lineTo(hx + 40, hy + 18); }
+      cx.fill();
+    }
+    const pal = depth > 1000 ? Object.assign({}, PAL.diver, { m: "#d6fbff", b: "#7ff9ff" }) : PAL.diver;
+    if (depth > 3 || attract) sprO(rows, pal, dx, dyy, pose);
+    else sprO(rows, pal, dx, Math.min(dyy, by - dH + 2), "down");
+    if (Math.random() < (Math.abs(vel) > 40 ? 0.45 : 0.08)) bubbles.push({ x: head[0] + (Math.random() < 0.5 ? -1 : 1), y: head[1], l: 1 });
     cx.fillStyle = "rgba(220,250,255,.85)";
-    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.y -= 0.35 + vel * 0.004; b.x += Math.sin(b.y * 0.6) * 0.2; b.l -= 0.012; if (b.l <= 0) bubbles.splice(i, 1); else cx.fillRect(Math.round(b.x), Math.round(b.y), 1, 1); }
+    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.y -= 0.35 + Math.max(0, vel) * 0.004; b.x += Math.sin(b.y * 0.6) * 0.2; b.l -= 0.012; if (b.l <= 0 || b.y < by) bubbles.splice(i, 1); else cx.fillRect(Math.round(b.x), Math.round(b.y), 1, 1); }
+    // splash when jumping in
+    cx.fillStyle = "#e6fbff";
+    for (let i = splash.length - 1; i >= 0; i--) { const p = splash[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; if (p.y > 0 && p.vy > 0) splash.splice(i, 1); else cx.fillRect(Math.round(p.x), Math.round(sy(p.y)), 1, 1); }
+    // depth gauge on the right edge
+    const gx = W - 5, gt = 4, gh = H - 8;
+    cx.fillStyle = "rgba(2,10,20,.75)"; cx.fillRect(gx - 1, gt - 1, 4, gh + 2);
+    for (const zm of [200, 1000, 4000, 6000]) { cx.fillStyle = "#4a6b85"; cx.fillRect(gx - 2, gt + Math.round(zm / 7000 * gh), 6, 1); }
+    const gy = gt + Math.round(Math.max(0, Math.min(1, depth / 7000)) * gh);
+    cx.fillStyle = "#3fd0e0"; cx.fillRect(gx, gt, 2, Math.max(0, gy - gt));
+    cx.fillStyle = "#ffd23f"; cx.fillRect(gx - 3, gy - 1, 8, 3);
   }
   function landmark(sy) {
     // shipwreck on the ledge at ~560 m
@@ -331,6 +376,10 @@ const Sea = (() => {
   return {
     start() { resize(); new ResizeObserver(resize).observe(cv); requestAnimationFrame(frame); },
     dive(m) { attract = false; target = Math.max(0, Math.min(7000, m)); },
+    jump() {   // back to the boat, then splash in
+      attract = false; depth = -14; target = 14; vel = 0; pose = "down";
+      if (!settings.calm) for (let i = 0; i < 18; i++) splash.push({ x: W / 2 + (Math.random() * 10 - 5), y: -1, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 1.6 });
+    },
     home() { if (!attract) { attract = true; t = Math.acos(Math.max(-1, Math.min(1, (3560 - depth) / 3500))) * 90 / (2 * Math.PI); } if (settings.calm) { target = 60; } },
     set onZone(fn) { onZone = fn; }
   };
@@ -461,7 +510,7 @@ function startDive(o) {
   D = { mode: o.mode, key, pack: o.pack, ps, label, picks: [], i: 0, state: "idle" };
   if (o.mode === "daily") { const rec = days[key] || (days[key] = { picks: [], score: 0, done: false }); D.picks = rec.picks.slice(); }
   $("#dive-label").textContent = label;
-  Sea.dive(scoreOf(D.picks) * MPP);
+  if (D.picks.length) Sea.dive(scoreOf(D.picks) * MPP); else Sea.jump();
   nextPrompt();
 }
 function stopDive() { clearInterval(timer); D = null; }
@@ -530,7 +579,7 @@ async function resolve(m, typed) {
   if (D.mode === "daily") { const rec = days[D.key]; rec.picks = D.picks.slice(); rec.score = scoreOf(rec.picks); delete rec.ask; save(); }
   $("#answer").disabled = true; $("#btn-submit").disabled = true;
   $("#timer-bar").style.width = "0%";
-  Sea.dive(scoreOf(D.picks) * MPP);
+  Sea.dive(Math.max(14, scoreOf(D.picks) * MPP));
   const card = $("#rv-card");
   card.style.setProperty("--tc", T ? T.color : MISSED.color);
   card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";

@@ -170,7 +170,7 @@ h1,h2,h3{margin:0;font-weight:400}
   .scene{border-right:0;border-bottom:4px solid #000}
   .hud{left:8px;top:8px;padding:6px 8px}
   .hud b{font-size:11px}
-  body.diving #app{grid-template-rows:minmax(110px,22%) minmax(0,1fr)}
+  body.diving #app{grid-template-rows:minmax(150px,30%) minmax(0,1fr)}
   .prompt{min-height:0}
 }
 @media (max-width:560px){
