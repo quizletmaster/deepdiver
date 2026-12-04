@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061726">
+<meta name="description" content="ODDFISH: a daily 8-bit trivia dive. Seven prompts, 25 seconds each. Obvious answers barely sink you; odd ones take you to the trench floor.">
+<title>Oddfish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="scene" class="scene" aria-hidden="true">
+    <canvas id="sea"></canvas>
+    <div class="hud"><b id="hud-depth">0 m</b><span id="hud-zone">Sunlight Zone</span></div>
+    <div id="zone-toast" class="zone-toast" hidden></div>
+  </div>
+
+  <main id="panel" class="panel">
+    <!-- HOME -->
+    <section id="v-home" class="view">
+      <div class="logo">
+        <h1>ODDFISH</h1>
+        <p class="tag">Seven prompts a day. Obvious answers barely sink you. Odd ones reach the trench floor.</p>
+      </div>
+      <button id="btn-daily" class="daily" type="button">
+        <span class="daily-top"><span id="daily-num">Daily Dive</span><span id="daily-streak"></span></span>
+        <span id="daily-cta" class="daily-cta">Dive in ▾</span>
+        <span id="daily-sub" class="daily-sub">7 prompts · 25 seconds each</span>
+      </button>
+      <nav class="menu">
+        <button type="button" data-go="free"><b>Free Dive</b><span>Unlimited random dives</span></button>
+        <button type="button" data-go="packs"><b>Themed Packs</b><span>8 packs, 112 prompts</span></button>
+        <button type="button" data-go="party"><b>Depth Charge</b><span>Pass-the-mine party game</span></button>
+        <button type="button" data-go="archive"><b>Archive</b><span>Replay past dailies</span></button>
+        <button type="button" data-go="board"><b>Leaderboard</b><span>Today's deepest divers</span></button>
+        <button type="button" data-go="log"><b>Logbook</b><span>Streaks, stats, catches</span></button>
+      </nav>
+      <div class="home-foot">
+        <button type="button" class="link" data-go="howto">How to play</button>
+        <button type="button" class="link" data-go="settings">Settings</button>
+      </div>
+      <ul id="tier-strip" class="tier-strip"></ul>
+    </section>
+
+    <!-- DIVE -->
+    <section id="v-dive" class="view" hidden>
+      <header class="bar">
+        <button type="button" class="icon" data-go="home" aria-label="Quit to menu">◂</button>
+        <span id="dive-label" class="bar-title">Daily Dive</span>
+        <span id="dive-count" class="bar-count">1/7</span>
+      </header>
+      <div class="timer" role="timer" aria-label="Seconds left">
+        <div class="timer-track"><div id="timer-bar" class="timer-bar"></div></div>
+        <b id="timer-num">25</b>
+      </div>
+      <p id="prompt-pack" class="prompt-pack"></p>
+      <h2 id="prompt-text" class="prompt"></h2>
+      <form id="answer-form" class="answer" autocomplete="off">
+        <label for="answer" class="sr">Your answer</label>
+        <input id="answer" name="answer" type="text" maxlength="60" placeholder="Type an answer…" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <button id="btn-submit" class="btn" type="submit">Dive</button>
+      </form>
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+      <div id="reveal" class="reveal" hidden>
+        <div id="rv-card" class="tier-card">
+          <span id="rv-badge" class="badge"></span>
+          <b id="rv-answer" class="rv-answer"></b>
+          <span id="rv-points" class="rv-points"></span>
+        </div>
+        <p class="rv-more"><span>Kraken answers:</span> <b id="rv-krakens"></b></p>
+        <p class="rv-more"><span>Most common:</span> <b id="rv-common"></b></p>
+        <button id="btn-next" class="btn wide" type="button">Next prompt ▸</button>
+      </div>
+      <ol id="dive-log" class="dive-log" aria-label="Your dive so far"></ol>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="v-results" class="view" hidden>
+      <header class="bar">
+        <button type="button" class="icon" data-go="home" aria-label="Back to menu">◂</button>
+        <span id="res-label" class="bar-title">Dive complete</span>
+      </header>
+      <div class="res-hero">
+        <div><span class="res-k">Score</span><b id="res-score" class="res-big">0</b></div>
+        <div><span class="res-k">Depth</span><b id="res-depth" class="res-big">0 m</b></div>
+      </div>
+      <p id="res-zone" class="res-zone"></p>
+      <p id="res-rank" class="res-rank"></p>
+      <ol id="res-list" class="res-list"></ol>
+      <pre id="res-share" class="share"></pre>
+      <div class="row">
+        <button id="btn-copy" class="btn" type="button">Copy result</button>
+        <button id="btn-again" class="btn alt" type="button">Dive again</button>
+        <button class="btn alt" type="button" data-go="board">Leaderboard</button>
+      </div>
+    </section>
+
+    <!-- PACKS -->
+    <section id="v-packs" class="view" hidden>
+      <header class="bar"><button type="button" class="icon" data-go="home" aria-label="Back">◂</button><span class="bar-title">Themed packs</span></header>
+      <p class="lede">Seven random prompts from one topic. Your best depth in each pack is logged.</p>
+      <div id="pack-grid" class="pack-grid"></div>
+    </section>
+
+    <!-- ARCHIVE -->
+    <section id="v-archive" class="view" hidden>
+      <header class="bar"><button type="button" class="icon" data-go="home" aria-label="Back">◂</button><span class="bar-title">Archive</span></header>
+      <p class="lede">Every past Daily Dive. Replays are scored but don't count toward your streak or the leaderboard.</p>
+      <ol id="arch-list" class="arch-list"></ol>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section id="v-board" class="view" hidden>
+      <header class="bar"><button type="button" class="icon" data-go="home" aria-label="Back">◂</button><span class="bar-title">Leaderboard</span></header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="today" class="on">Today</button>
+        <button type="button" role="tab" data-tab="best">Best dive</button>
+        <button type="button" role="tab" data-tab="total">Total depth</button>
+        <button type="button" role="tab" data-tab="krakens">Krakens</button>
+      </div>
+      <form id="name-form" class="name-form" autocomplete="off">
+        <label for="diver-name">Your diver name</label>
+        <input id="diver-name" maxlength="18" type="text">
+        <button class="btn small" type="submit">Save</button>
+      </form>
+      <p id="board-status" class="board-status"></p>
+      <ol id="board-list" class="board-list"></ol>
+    </section>
+
+    <!-- LOGBOOK -->
+    <section id="v-log" class="view" hidden>
+      <header class="bar"><button type="button" class="icon" data-go="home" aria-label="Back">◂</button><span class="bar-title">Logbook</span></header>
+      <div id="log-stats" class="stats"></div>
+      <h3 class="sub">Catches by tier</h3>
+      <div id="log-tiers" class="tier-bars"></div>
+      <h3 class="sub">Best depth per pack</h3>
+      <div id="log-packs" class="tier-bars"></div>
+      <h3 class="sub">Recent daily dives</h3>
+      <ol id="log-recent" class="arch-list"></ol>
+    </section>
+
+    <!-- PARTY SETUP -->
+    <section id="v-party" class="view" hidden>
+      <header class="bar"><button type="button" class="icon" data-go="home" aria-label="Back">◂</button><span class="bar-title">Depth Charge</span></header>
+      <p class="lede">Pass-and-play for 2 to 8 divers on one screen. Name a valid answer to pass the sea mine before its hidden fuse runs out. No repeats. Under 8 seconds left? It resets to 8 for the next diver. A KRAKEN answer earns an extra life. Last diver floating wins.</p>
+      <div id="party-players" class="party-players"></div>
+      <div class="row">
+        <button id="party-add" class="btn alt small" type="button">+ Add diver</button>
+        <label class="select">Prompts from
+          <select id="party-pack"></select>
+        </label>
+      </div>
+      <button id="party-start" class="btn wide" type="button">Arm the mine</button>
+    </section>
+
+    <!-- PARTY PLAY -->
+    <section id="v-party-play" class="view" hidden>
+      <header class="bar"><button type="button" class="icon" data-go="party" aria-label="Stop game">◂</button><span class="bar-title">Depth Charge</span><span id="pp-round" class="bar-count"></span></header>
+      <div class="pp-top">
+        <canvas id="mine" class="mine" width="32" height="32"></canvas>
+        <div><span class="res-k">Holding the mine</span><b id="pp-who" class="pp-who"></b></div>
+      </div>
+      <h2 id="pp-prompt" class="prompt"></h2>
+      <form id="pp-form" class="answer" autocomplete="off">
+        <label for="pp-answer" class="sr">Answer</label>
+        <input id="pp-answer" type="text" maxlength="60" placeholder="Answer and pass!" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+        <button class="btn" type="submit">Pass</button>
+      </form>
+      <p id="pp-feedback" class="feedback" aria-live="polite"></p>
+      <ul id="pp-players" class="pp-players"></ul>
+      <ul id="pp-used" class="pp-used"></ul>
+    </section>
+  </main>
+</div>
+
+<div id="kraken" class="kraken" hidden>
+  <canvas id="kraken-cv"></canvas>
+  <div class="kraken-text"><b>KRAKEN!</b><span id="kraken-sub"></span></div>
+</div>
+<div id="boom" class="boom" hidden></div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button type="button" class="icon modal-x" id="modal-x" aria-label="Close">×</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/matcher.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
