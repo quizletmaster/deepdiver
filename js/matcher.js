@@ -28,7 +28,9 @@
       .replace(/&/g, " and ").replace(/\+\+/g, " plusplus ").replace(/#/g, " sharp ").replace(/\$/g, "s")
       .replace(/['’‘`".!?,]/g, "").replace(/[^a-z0-9]+/g, " ")
       .replace(/\bsaint\b/g, "st").replace(/\bmount\b/g, "mt").replace(/\bdoctor\b/g, "dr").replace(/\bmister\b/g, "mr")
-      .replace(/\b(n|nd)\b/g, "and").trim();
+      .replace(/\b(n|nd)\b/g, "and")
+      .replace(/\b(taylors version|from the vault|reprise|remastered|remaster|radio edit|single version|album version|\d+ minute version)\b/g, " ")
+      .replace(/\s+/g, " ").trim();
   }
   // number words -> digits ("sixty four" -> "64"), roman numerals ii..ix -> digits, spelling variants
   function words(s) {
@@ -165,6 +167,11 @@
   }
 
   function match(p, input) {
+    const r = match1(p, input);
+    if (r || !/[(:]/.test(input)) return r;
+    return match1(p, input.replace(/\([^)]*\)?/g, " ").split(":")[0]);   // "i want you (she's so heavy)" -> "i want you"
+  }
+  function match1(p, input) {
     const w = applyStrip(words(input), p.strip); if (!w.length) return null;
     const key = w.join(""); if (!key) return null;
     const ix = index(p);
